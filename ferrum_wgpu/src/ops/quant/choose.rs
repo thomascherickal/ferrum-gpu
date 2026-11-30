@@ -15,6 +15,11 @@ pub fn choose(rows: usize, kind: QKind, k: usize, n: usize) -> QPath {
         // Q2_K: the per-column kernel was never more than 1% slower than the naive one on either
         // adapter and up to 69% faster, so it takes every single-row shape
         (1, QKind::Q2K) => QPath::Gemv,
+        // Q4_K, Q6_K (the same bench, 2026-11-30): per-column 46% to 72% faster than naive on the
+        // MX330 and 84% to 92% on the Xe for every single-row shape; tiled 88% to 97% faster for 32
+        // rows. (That run measured Q2_K per-column 20% to 30% slower on the MX330 at n = 1408 and
+        // 2048, against the 1% above: re-measure before changing its rule.)
+        (1, QKind::Q4K | QKind::Q6K) => QPath::Gemv,
         (1, _) if n <= k => QPath::Gemv,
         (1, _) | (_, QKind::Q4_0) => QPath::Naive,
         _ => QPath::Tiled,

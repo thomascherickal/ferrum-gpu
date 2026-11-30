@@ -15,7 +15,9 @@ pub(super) fn the_kernel_choice_for_the_extra_formats_follows_the_measurements()
         assert_eq!(choose(1, kind, 512, 1408), QPath::Naive);
     }
     for (k, n) in [(512, 512), (1024, 512), (512, 1408), (512, 2048)] {
-        assert_eq!(choose(1, QKind::Q2K, k, n), QPath::Gemv);
+        for kind in [QKind::Q2K, QKind::Q4K, QKind::Q6K] {
+            assert_eq!(choose(1, kind, k, n), QPath::Gemv);
+        }
     }
 }
 
@@ -36,6 +38,8 @@ pub(super) fn the_quantised_product_stays_near_the_f32_product() {
         (QKind::Fp8E4M3, 128, 0.04),
         (QKind::Fp8E5M2, 128, 0.08),
         (QKind::Q2K, 256, 0.9),
+        (QKind::Q4K, 256, 0.25),
+        (QKind::Q6K, 256, 0.06),
     ] {
         let (n, rows) = (24, 5);
         let w = rand_vec(k * n, 4);

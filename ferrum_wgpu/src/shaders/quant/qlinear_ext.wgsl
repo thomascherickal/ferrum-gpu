@@ -13,29 +13,12 @@
 //                   quant bytes. Sub-block `is` (16 of 16 elements) has scale byte sc: value =
 //                   d * (sc & 15) * q - dmin * (sc >> 4) with q the 2-bit quant. Element order is
 //                   half (128) -> shift (32) -> run (16) -> i, as ferrum_gguf::blocks decodes it.
-struct U { rows: u32, k: u32, n: u32, kind: u32 }
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> w: array<u32>;
-@group(0) @binding(2) var<storage, read_write> y: array<f32>;
-@group(0) @binding(3) var<uniform> u: U;
+//   kind 7 (Q4_K), kind 8 (Q6_K): 37 and 53 words per super-block of 256.
+// Every kind is decoded element by element by common/dequant (`deq` for 32-blocks, `deq_k` for
+// super-blocks), the same functions the per-column and tiled kernels use.
+//! use common/qlinear_io
 
-const KV = array<f32, 16>(0.0, 1.0, 2.0, 3.0, 4.0, 6.0, 8.0, 12.0, 0.0, -1.0, -2.0, -3.0, -4.0, -6.0, -8.0, -12.0);
-
-fn e4m3(c: u32) -> f32 {
-    let e = (c >> 3u) & 15u;
-    let m = c & 7u;
-    var v = f32(m) * 0.001953125;
-    if (e != 0u) { v = bitcast<f32>(((e + 120u) << 23u) | (m << 20u)); }
-    return select(v, -v, (c & 128u) != 0u);
-}
-
-fn e5m2(c: u32) -> f32 {
-    let e = (c >> 2u) & 31u;
-    let m = c & 3u;
-    var v = f32(m) * 1.52587890625e-5;
-    if (e != 0u) { v = bitcast<f32>(((e + 112u) << 23u) | (m << 21u)); }
-    return select(v, -v, (c & 128u) != 0u);
-}
+//! use common/dequant
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) g: vec3<u32>) {
@@ -44,53 +27,18 @@ fn main(@builtin(global_invocation_id) g: vec3<u32>) {
     let col = idx % u.n;
     let xb = (idx / u.n) * u.k;
     var acc = 0.0;
-    if (u.kind == 6u) {
+    if (u.kind >= 6u) {
+        let kw = kwords(u.kind);
         for (var b = 0u; b < u.k / 256u; b = b + 1u) {
-            let rec = (b * u.n + col) * 22u;
-            let d = bitcast<f32>(w[rec]);
-            let dmin = bitcast<f32>(w[rec + 1u]);
-            for (var s = 0u; s < 16u; s = s + 1u) {
-                let sc = (w[rec + 2u + s / 4u] >> (8u * (s % 4u))) & 0xffu;
-                let dl = d * f32(sc & 15u);
-                let ml = dmin * f32(sc >> 4u);
-                let hf = s / 8u;
-                let sh = ((s % 8u) / 2u) * 2u;
-                let run = s % 2u;
-                for (var i = 0u; i < 16u; i = i + 1u) {
-                    let qi = hf * 32u + run * 16u + i;
-                    let byte = (w[rec + 6u + qi / 4u] >> (8u * (qi % 4u))) & 0xffu;
-                    let q = (byte >> sh) & 3u;
-                    let at = hf * 128u + ((s % 8u) / 2u) * 32u + run * 16u + i;
-                    acc = acc + x[xb + b * 256u + at] * (dl * f32(q) - ml);
-                }
+            for (var p = 0u; p < 256u; p = p + 1u) {
+                acc = acc + x[xb + b * 256u + p] * deq_k(u.kind, (b * u.n + col) * kw, p);
             }
         }
     } else {
+        let rw = record_words(u.kind);
         for (var b = 0u; b < u.k / 32u; b = b + 1u) {
-            let k0 = xb + b * 32u;
-            if (u.kind == 3u) {
-                let rec = (b * u.n + col) * 5u;
-                let d = bitcast<f32>(w[rec]);
-                for (var j = 0u; j < 4u; j = j + 1u) {
-                    let word = w[rec + 1u + j];
-                    for (var e = 0u; e < 4u; e = e + 1u) {
-                        let byte = (word >> (8u * e)) & 0xffu;
-                        acc = acc + x[k0 + 4u * j + e] * (d * KV[byte & 15u]);
-                        acc = acc + x[k0 + 16u + 4u * j + e] * (d * KV[byte >> 4u]);
-                    }
-                }
-            } else {
-                let rec = (b * u.n + col) * 9u;
-                let d = bitcast<f32>(w[rec]);
-                for (var j = 0u; j < 8u; j = j + 1u) {
-                    let word = w[rec + 1u + j];
-                    for (var e = 0u; e < 4u; e = e + 1u) {
-                        let code = (word >> (8u * e)) & 0xffu;
-                        var v = e4m3(code);
-                        if (u.kind == 5u) { v = e5m2(code); }
-                        acc = acc + x[k0 + 4u * j + e] * (d * v);
-                    }
-                }
+            for (var e = 0u; e < 32u; e = e + 1u) {
+                acc = acc + x[xb + b * 32u + e] * deq(u.kind, (b * u.n + col) * rw, e);
             }
         }
     }

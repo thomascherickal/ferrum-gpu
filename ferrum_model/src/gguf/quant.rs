@@ -1,7 +1,9 @@
 //! The precision a model is written in, and which GGUF tensor type a matrix gets under it.
 //! One place, shared by the `gpt2` and `llama` writers (vectors, biases and norms stay f32).
 
-use ferrum_gguf::{GGML_F16, GGML_F32, GGML_MXFP4, GGML_Q2_K, GGML_Q4_0, GGML_Q8_0, QK, QK_K};
+use ferrum_gguf::{
+    GGML_F16, GGML_F32, GGML_MXFP4, GGML_Q2_K, GGML_Q4_0, GGML_Q4_K, GGML_Q6_K, GGML_Q8_0, QK, QK_K,
+};
 
 /// On-disk precision for matrices (vectors are always F32).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -20,6 +22,12 @@ pub enum Quant {
     /// Q2_K (2-bit, super-blocks of 256) where the input dimension is a multiple of 256, else
     /// Q4_0 where it is a multiple of 32 (llama.cpp's own fallback), else F32.
     Q2K,
+    /// Q4_K (4-bit, super-blocks of 256) where the input dimension is a multiple of 256, else Q4_0
+    /// where it is a multiple of 32, else F32.
+    Q4K,
+    /// Q6_K (6-bit, super-blocks of 256) where the input dimension is a multiple of 256, else Q8_0
+    /// where it is a multiple of 32, else F32.
+    Q6K,
 }
 
 impl Quant {
@@ -32,6 +40,8 @@ impl Quant {
             "q4_0" | "int4" => Quant::Q4_0,
             "fp4" | "mxfp4" => Quant::Fp4,
             "q2" | "q2_k" => Quant::Q2K,
+            "q4_k" => Quant::Q4K,
+            "q6_k" => Quant::Q6K,
             _ => return None,
         })
     }
@@ -45,6 +55,8 @@ impl Quant {
             Quant::Q4_0 => "int4",
             Quant::Fp4 => "fp4",
             Quant::Q2K => "q2",
+            Quant::Q4K => "q4_k",
+            Quant::Q6K => "q6_k",
         }
     }
 
@@ -59,6 +71,10 @@ impl Quant {
             Quant::Fp4 if blocks(QK) => GGML_MXFP4,
             Quant::Q2K if blocks(QK_K) => GGML_Q2_K,
             Quant::Q2K if blocks(QK) => GGML_Q4_0,
+            Quant::Q4K if blocks(QK_K) => GGML_Q4_K,
+            Quant::Q4K if blocks(QK) => GGML_Q4_0,
+            Quant::Q6K if blocks(QK_K) => GGML_Q6_K,
+            Quant::Q6K if blocks(QK) => GGML_Q8_0,
             _ => GGML_F32,
         }
     }

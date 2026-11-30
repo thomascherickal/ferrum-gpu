@@ -16,7 +16,7 @@ export-lmstudio --model F.gguf [--repo publisher/name] [--bin P]   (GPT-2 files;
 export-gguf   --model F.gguf --out G.gguf [--quant f32|f16|int8|int4|fp4|q2]   (re-write a model in another precision; reads Q4_1/Q5_*/Q8_1/K-quant files too)\n  \
 eval          --model F.gguf --data FILE [--ctx N] [--quant f32|f16|int8|int4|fp4|q2] [--json F]   (alias: eval-gguf)\n  \
 lab           [--gpu-adapter NAME] [--size small|medium] [--reps N] [--parity-only] [--json]   (GPU against the CPU reference, speed per precision, adapter facts; --json is the file to send back)\n\
-device flags (info, train, finetune-gguf, generate, run-gguf): --device cpu|gpu|auto  --gpu-adapter NAME  --gpu-mem-mb N  --gpu-weights f32|f16|q8_0|q4_0|fp4|fp8|fp8e5m2|q2_k (how a GPU decoder stores weights; converted at load; fp8 is never written to a file)  --threads N";
+device flags (info, train, finetune-gguf, generate, run-gguf): --device cpu|gpu|auto  --gpu-adapter NAME  --gpu-mem-mb N  --gpu-weights f32|f16|q8_0|q4_0|fp4|fp8|fp8e5m2|q2_k|q4_k|q6_k (how a GPU decoder stores weights; converted at load; fp8 is never written to a file)  --threads N";
 
 pub(super) const DEVICE: [Flag; 5] = [
     val("--gpu-weights"),

@@ -3,12 +3,9 @@
 // invocations at once instead of one invocation walking all of k, and the 32 partial sums are
 // added in a tree. Same packed layout and dequantised values as qlinear.wgsl; only the order of
 // the sum differs.  kind 0 Q8_0 (9 words per record), 1 Q4_0 (5), 2 F16 (16, no scale), 3 MXFP4 (5), 4 FP8 E4M3 (9),
-// 5 FP8 E5M2 (9), 6 Q2_K (22 words per super-block of 256; element e takes 8 of each).
-struct U { rows: u32, k: u32, n: u32, kind: u32 }
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> w: array<u32>;
-@group(0) @binding(2) var<storage, read_write> y: array<f32>;
-@group(0) @binding(3) var<uniform> u: U;
+// 5 FP8 E5M2 (9), 6 Q2_K, 7 Q4_K, 8 Q6_K (22, 37, 53 words per super-block of 256; element e takes
+// 8 of each).
+//! use common/qlinear_io
 
 var<workgroup> red: array<f32, 32>;
 
@@ -20,11 +17,12 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) l: v
     let e = l.x;
     var acc = 0.0;
     if (col < u.n) {
-        if (u.kind == 6u) {
+        if (u.kind >= 6u) {
+            let kw = kwords(u.kind);
             for (var sb = 0u; sb < u.k / 256u; sb = sb + 1u) {
-                let rec = (sb * u.n + col) * 22u;
+                let rec = (sb * u.n + col) * kw;
                 for (var i = 0u; i < 8u; i = i + 1u) {
-                    acc = acc + x[sb * 256u + e + 32u * i] * deq_q2k(rec, e + 32u * i);
+                    acc = acc + x[sb * 256u + e + 32u * i] * deq_k(u.kind, rec, e + 32u * i);
                 }
             }
         } else {

@@ -52,7 +52,7 @@ fn every_precision_measures_a_speed_on_an_available_adapter() {
             .iter()
             .map(|s| s.precision.as_str())
             .collect::<Vec<_>>(),
-        ["f32", "F16", "Q8_0", "Q4_0", "MXFP4", "FP8 E4M3", "FP8 E5M2", "Q2_K"]
+        ["f32", "F16", "Q8_0", "Q4_0", "MXFP4", "FP8 E4M3", "FP8 E5M2", "Q2_K", "Q4_K", "Q6_K"]
     );
     for s in &speeds {
         assert!(

@@ -28,6 +28,8 @@ pub(super) fn the_packed_weight_is_smaller_by_the_claimed_ratio() {
         (QKind::Fp8E4M3, 64, 128.0 / 36.0),
         (QKind::Fp8E5M2, 64, 128.0 / 36.0),
         (QKind::Q2K, 256, 1024.0 / 88.0),
+        (QKind::Q4K, 256, 1024.0 / 148.0),
+        (QKind::Q6K, 256, 1024.0 / 212.0),
     ] {
         let n = 8;
         let qw = upload_quantised(&g, kind, &rand_vec(k * n, 1), k, n).unwrap();

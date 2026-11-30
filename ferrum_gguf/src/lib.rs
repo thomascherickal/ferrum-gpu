@@ -9,7 +9,7 @@
 pub mod codec;
 pub mod io;
 
-pub use codec::{blocks, f16, fp8, mxfp4, q2k, quant};
+pub use codec::{blocks, f16, fp8, kq, mxfp4, q2k, quant};
 pub use io::{reader, writer};
 
 pub use reader::{Gguf, GgufError, TensorInfo, Value};

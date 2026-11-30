@@ -67,6 +67,8 @@ fn a_matrix_that_is_not_whole_blocks_falls_back() {
     );
     for (q, want) in [
         (Quant::Q2K, ferrum_gguf::GGML_Q4_0),
+        (Quant::Q4K, ferrum_gguf::GGML_Q4_0),
+        (Quant::Q6K, ferrum_gguf::GGML_Q8_0),
         (Quant::Fp4, ferrum_gguf::GGML_MXFP4),
         (Quant::F16, ferrum_gguf::GGML_F16),
     ] {

@@ -5,12 +5,9 @@
 // 33 floats wide so the 16 columns read in one step hit different banks. The sum runs in
 // ascending k: it differs from the naive kernel only in order for Q4_0.
 //   kind 0 Q8_0 (9 words per block record), 1 Q4_0 (5), 2 F16 (16, no scale), 3 MXFP4 (5), 4 FP8 E4M3
-//   (9), 5 FP8 E5M2 (9), 6 Q2_K (22 words per super-block of 256, read element by element).
-struct U { rows: u32, k: u32, n: u32, kind: u32 }
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> w: array<u32>;
-@group(0) @binding(2) var<storage, read_write> y: array<f32>;
-@group(0) @binding(3) var<uniform> u: U;
+//   (9), 5 FP8 E5M2 (9), 6 Q2_K, 7 Q4_K, 8 Q6_K (22, 37, 53 words per super-block of 256, read
+//   element by element).
+//! use common/qlinear_io
 
 var<workgroup> sx: array<f32, 528>;
 var<workgroup> sw: array<f32, 528>;
@@ -32,9 +29,9 @@ fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) l: v
             sx[lr * 33u + e] = xv;
             var wv = 0.0;
             if (col0 + lr < u.n) {
-                if (u.kind == 6u) {
+                if (u.kind >= 6u) {
                     let kb = b * 32u + e;
-                    wv = deq_q2k(((kb / 256u) * u.n + col0 + lr) * 22u, kb % 256u);
+                    wv = deq_k(u.kind, ((kb / 256u) * u.n + col0 + lr) * kwords(u.kind), kb % 256u);
                 } else {
                     wv = deq(u.kind, (b * u.n + col0 + lr) * rw, e);
                 }

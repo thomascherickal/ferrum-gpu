@@ -16,6 +16,8 @@ fn gpu_weights_names_parse_and_unknown_ones_list_the_choices() {
         ("fp8e5m2", QKind::Fp8E5M2),
         ("q2", QKind::Q2K),
         ("q2_k", QKind::Q2K),
+        ("q4_k", QKind::Q4K),
+        ("q6_k", QKind::Q6K),
     ] {
         assert_eq!(gpu_weights(Some(name)).unwrap(), Some(kind), "{name}");
     }

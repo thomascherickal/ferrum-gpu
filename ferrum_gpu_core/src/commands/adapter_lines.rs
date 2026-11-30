@@ -57,8 +57,10 @@ pub fn gpu_weights(v: Option<&str>) -> Result<Option<ferrum_wgpu::ops_quant::QKi
         "fp8" | "fp8e4m3" => Ok(Some(QKind::Fp8E4M3)),
         "fp8e5m2" => Ok(Some(QKind::Fp8E5M2)),
         "q2" | "q2_k" => Ok(Some(QKind::Q2K)),
+        "q4_k" => Ok(Some(QKind::Q4K)),
+        "q6_k" => Ok(Some(QKind::Q6K)),
         o => Err(format!(
-            "--gpu-weights: unknown '{o}' (f32, f16, q8_0, q4_0, fp4, fp8 (E4M3), fp8e5m2, q2_k)"
+            "--gpu-weights: unknown '{o}' (f32, f16, q8_0, q4_0, fp4, fp8 (E4M3), fp8e5m2, q2_k, q4_k, q6_k)"
         )),
     }
 }

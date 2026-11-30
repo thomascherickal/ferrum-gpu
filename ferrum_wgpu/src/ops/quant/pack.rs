@@ -68,6 +68,19 @@ pub fn pack(kind: QKind, bytes: &[u8], k: usize, n: usize) -> Result<Vec<u32>, G
                     le(&mut rec[2..6], &blk[..16]);
                     le(&mut rec[6..], &blk[16..80]);
                 }
+                // d, dmin, scales[12], qs[128]: the same order on the device
+                QKind::Q4K => {
+                    rec[0] = half(&blk[0..]);
+                    rec[1] = half(&blk[2..]);
+                    le(&mut rec[2..], &blk[4..]);
+                }
+                // ql[128], qh[64], scales[16], d in the file; d, scales, ql, qh on the device
+                QKind::Q6K => {
+                    rec[0] = half(&blk[208..]);
+                    le(&mut rec[1..5], &blk[192..208]);
+                    le(&mut rec[5..37], &blk[..128]);
+                    le(&mut rec[37..], &blk[128..192]);
+                }
             }
         }
     }

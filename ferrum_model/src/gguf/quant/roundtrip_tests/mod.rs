@@ -6,13 +6,15 @@ use ferrum_gguf::Gguf;
 use ferrum_ref::gpt2::{Config as GptConfig, Gpt2};
 use ferrum_ref::llama::{Config, Llama, RopeType};
 
-const ALL: [Quant; 6] = [
+const ALL: [Quant; 8] = [
     Quant::F32,
     Quant::F16,
     Quant::Q8_0,
     Quant::Q4_0,
     Quant::Fp4,
     Quant::Q2K,
+    Quant::Q4K,
+    Quant::Q6K,
 ];
 
 fn gpt() -> Gpt2 {
@@ -60,6 +62,8 @@ fn bound(q: Quant) -> f32 {
         Quant::Q4_0 => 0.15,
         Quant::Fp4 => 0.35,
         Quant::Q2K => 1.0,
+        Quant::Q4K => 0.2,
+        Quant::Q6K => 0.05,
     }
 }
 

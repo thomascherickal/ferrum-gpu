@@ -44,6 +44,8 @@ pub(crate) fn run(gpu: &Gpu, size: Size, reps: usize) -> Result<(Vec<Speed>, f64
         Some(QKind::Fp8E4M3),
         Some(QKind::Fp8E5M2),
         Some(QKind::Q2K),
+        Some(QKind::Q4K),
+        Some(QKind::Q6K),
     ] {
         speeds.push(measure(gpu, &w, q, reps)?);
     }

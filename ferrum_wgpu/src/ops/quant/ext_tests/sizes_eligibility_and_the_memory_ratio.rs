@@ -24,7 +24,15 @@ pub(super) fn sizes_eligibility_and_the_memory_ratio() {
 #[test]
 pub(super) fn only_the_formats_llama_cpp_has_are_ggml_types() {
     assert!(QKind::Fp8E4M3.ggml().is_none() && QKind::Fp8E5M2.ggml().is_none());
-    for k in [QKind::Q8_0, QKind::Q4_0, QKind::F16, QKind::Fp4, QKind::Q2K] {
+    for k in [
+        QKind::Q8_0,
+        QKind::Q4_0,
+        QKind::F16,
+        QKind::Fp4,
+        QKind::Q2K,
+        QKind::Q4K,
+        QKind::Q6K,
+    ] {
         assert!(k.ggml().is_some(), "{k:?}");
     }
 }

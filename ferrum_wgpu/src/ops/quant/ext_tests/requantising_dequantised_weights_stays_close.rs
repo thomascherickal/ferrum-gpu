@@ -38,7 +38,7 @@ pub(super) fn dequantised_values_match_the_cpu_decode() {
             for r in 0..k {
                 for col in 0..n {
                     let (a, b) = (got[r * n + col], rows[col * k + r]);
-                    if kind == QKind::Q2K {
+                    if kind.is_k() {
                         // d * q - m may be one fused operation on the device: one rounding apart
                         assert!(
                             (a - b).abs() <= 2e-6 * b.abs().max(1e-30),

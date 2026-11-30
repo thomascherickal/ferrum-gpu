@@ -1,4 +1,4 @@
-# Precisions: F16, FP8, FP4 (MXFP4), Q2_K (and the older Q8_0, Q4_0)
+# Precisions: F16, FP8, FP4 (MXFP4), Q2_K, Q4_K, Q6_K (and the older Q8_0, Q4_0)
 
 Written 2026-11-18. Every figure here comes from a real run on this machine (Linux, NVIDIA MX330 2 GB and
 Intel Xe through wgpu 30, llama.cpp b11521 CPU build); what was not run is listed at the end.
@@ -31,6 +31,8 @@ flowchart LR
 | FP8 E4M3 | **not in a file** | `fp8` or `fp8e4m3` | not applicable | not applicable |
 | FP8 E5M2 | **not in a file** | `fp8e5m2` | not applicable | not applicable |
 | Q2_K | `q2` or `q2_k` | `q2_k` | yes (ggml type 10) | no |
+| Q4_K | `q4_k` | `q4_k` | yes (ggml type 12) | reads, does not write |
+| Q6_K | `q6_k` | `q6_k` | yes (ggml type 14) | reads, does not write |
 
 - **FP8 is GPU storage only.** llama.cpp has no FP8 tensor type, and files must stay readable by llama.cpp, so no
   FP8 file is written. `--gpu-weights fp8` converts the loaded f32 weights to blocks of 32 (an f16 scale and one
@@ -41,6 +43,25 @@ flowchart LR
 - **Q2_K** is llama.cpp's 2-bit k-quant: 256-value super-blocks, 84 bytes, 2.625 bits per value. A matrix whose
   input width is a multiple of 32 but not of 256 is written as Q4_0 instead (llama.cpp does the same); below 32 it
   stays f32.
+```mermaid
+flowchart LR
+    w["f32 weight"]:::root --> k{"input width a multiple of 256?"}:::q
+    k -- yes --> kq["Q4_K or Q6_K super-blocks"]:::c0
+    k -- "no, of 32" --> fb["Q4_0 (for Q4_K) or Q8_0 (for Q6_K)"]:::c1
+    k -- no --> f32["stays f32"]:::c2
+    classDef root fill:#dbeafe,stroke:#2563eb,color:#111
+    classDef q fill:#fef3c7,stroke:#d97706,color:#111
+    classDef c0 fill:#dcfce7,stroke:#16a34a,color:#111
+    classDef c1 fill:#fce7f3,stroke:#db2777,color:#111
+    classDef c2 fill:#ede9fe,stroke:#7c3aed,color:#111
+```
+
+- **Q4_K and Q6_K** (added 2026-11-30) are the k-quants most small GGUF models on the internet use: 256-value
+  super-blocks, Q4_K 144 bytes (4.5 bits per value: eight 32-value sub-blocks with 6-bit scales and mins) and
+  Q6_K 210 bytes (6.5625 bits per value: sixteen 16-value sub-blocks with signed 8-bit scales). On the device a
+  super-block is 37 and 53 words. Narrower widths fall back to Q4_0 (Q4_K) and Q8_0 (Q6_K), multiples of 32 only.
+  Our encoder picks each sub-block's scale from its range, not ggml's searched fit, so its error is somewhat
+  above `llama-quantize`'s for the same format; files it writes have not yet been run in llama.cpp.
 - **FP16** is plain IEEE half precision, any width.
 - Vectors, biases and norms stay f32 in every precision, as before. The position embedding of a GPT-2 model also
   stays f32.
@@ -140,3 +161,31 @@ flowchart LR
 - FP8 or FP4 activations and KV cache: only weights are stored in these formats; compute stays f32.
 - Real-model checks of the new formats (no model above 1.5B parameters is kept here; the files above are tiny
   trained models).
+
+## Q4_K and Q6_K kernel speed (2026-11-30)
+
+```mermaid
+flowchart LR
+    f["Q4_K / Q6_K file or --gpu-weights"]:::root --> p["pack: d, dmin, scales, quants per super-block"]:::c0
+    p --> r{"rows"}:::q
+    r -- "1 (decode)" --> g["per-column kernel"]:::c1
+    r -- "several (prefill)" --> t["16 x 16 tiled kernel"]:::c2
+    classDef root fill:#dbeafe,stroke:#2563eb,color:#111
+    classDef q fill:#fef3c7,stroke:#d97706,color:#111
+    classDef c0 fill:#dcfce7,stroke:#16a34a,color:#111
+    classDef c1 fill:#fce7f3,stroke:#db2777,color:#111
+    classDef c2 fill:#ede9fe,stroke:#7c3aed,color:#111
+```
+
+`cargo test --release -p ferrum_wgpu --lib -- --ignored bench_quant --nocapture`, wgpu Vulkan on Zorin OS 18,
+four shapes (k x n: 512 x 512, 512 x 1408, 1024 x 512, 512 x 2048), 20 launches per timing. The faster kernel against
+the one-invocation-per-output kernel:
+
+| adapter | 1 row, per-column | 32 rows, tiled |
+|---|---|---|
+| NVIDIA GeForce MX330 | 46% to 72% faster | 88% to 94% faster |
+| Intel Iris Xe (TGL GT2) | 84% to 92% faster | 95% to 97% faster |
+
+Against the 32-block formats at 512 x 512, one row, MX330: Q4_K 0.105 ms (Q4_0 0.064 ms, about the same size), Q6_K
+0.090 ms (Q8_0 0.075 ms, 25% more memory than Q6_K). The K formats buy precision per bit, not speed. Not run: an
+Apple, AMD or Windows adapter; a whole model decoding from a Q4_K or Q6_K file.

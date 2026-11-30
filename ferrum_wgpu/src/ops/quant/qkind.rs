@@ -17,4 +17,8 @@ pub enum QKind {
     Fp8E5M2,
     /// Q2_K: 2-bit values in super-blocks of 256 with 4-bit sub-block scales and mins.
     Q2K,
+    /// Q4_K: 4-bit values in super-blocks of 256 with 6-bit scales and mins per 32.
+    Q4K,
+    /// Q6_K: 6-bit values in super-blocks of 256 with a signed 8-bit scale per 16.
+    Q6K,
 }

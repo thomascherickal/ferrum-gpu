@@ -30,5 +30,6 @@ pub static SOURCES: &[(&str, &str)] = shader_sources![
 #[rustfmt::skip]
 pub static FRAGMENTS: &[(&str, &str)] = shader_sources![
     "common/attn_cols", "common/attn_dec_probs", "common/attn_dot", "common/attn_rows",
-    "common/blocked4", "common/dequant", "common/norm_bwd_io", "common/rms_inv",
+    "common/blocked4", "common/dequant", "common/norm_bwd_io", "common/qlinear_io",
+    "common/rms_inv",
 ];

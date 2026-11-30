@@ -1,15 +1,22 @@
-//! The weight formats added after Q8_0, Q4_0 and F16: MXFP4, FP8 (E4M3, E5M2) and Q2_K.
+//! The weight formats added after Q8_0, Q4_0 and F16: MXFP4, FP8 (E4M3, E5M2), Q2_K, Q4_K, Q6_K.
 use super::*;
 use crate::device::open_for_test;
 use crate::tolerance::{max_rel_err, REDUCING};
 use ferrum_gguf::f16::f32_to_f16;
 use ferrum_ref::matmul::{matmul, rand_vec};
 
-pub(super) const EXT: [QKind; 4] = [QKind::Fp4, QKind::Fp8E4M3, QKind::Fp8E5M2, QKind::Q2K];
+pub(super) const EXT: [QKind; 6] = [
+    QKind::Fp4,
+    QKind::Fp8E4M3,
+    QKind::Fp8E5M2,
+    QKind::Q2K,
+    QKind::Q4K,
+    QKind::Q6K,
+];
 
 /// Shapes `(k, n)` that fill whole blocks of `kind`, including awkward widths for the kernels.
 fn shapes(kind: QKind) -> Vec<(usize, usize)> {
-    if kind == QKind::Q2K {
+    if kind.is_k() {
         vec![(256, 1), (256, 5), (512, 17)]
     } else {
         vec![(32, 1), (32, 5), (64, 3), (96, 65)]

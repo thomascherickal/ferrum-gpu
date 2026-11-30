@@ -42,9 +42,10 @@ impl Sizes {
 }
 
 /// The precisions `--quant` takes, for the error message.
-pub const QUANT_NAMES: &str = "f32, f16, int8/q8_0, int4/q4_0, fp4/mxfp4, q2/q2_k";
+pub const QUANT_NAMES: &str = "f32, f16, int8/q8_0, int4/q4_0, fp4/mxfp4, q2/q2_k, q4_k, q6_k";
 
-/// `--quant`: ferrum-cpu's `int8`/`int4`/`f32`, our `q8_0`/`q4_0`, and `f16`, `fp4` (MXFP4), `q2` (Q2_K).
+/// `--quant`: ferrum-cpu's `int8`/`int4`/`f32`, our `q8_0`/`q4_0`, and `f16`, `fp4` (MXFP4), `q2` (Q2_K),
+/// `q4_k`, `q6_k`.
 pub fn quant(a: &Args, default: &str) -> Result<Quant, String> {
     let v = a.get("--quant").unwrap_or(default);
     Quant::parse(v).ok_or_else(|| format!("--quant: unknown '{v}' ({QUANT_NAMES})"))

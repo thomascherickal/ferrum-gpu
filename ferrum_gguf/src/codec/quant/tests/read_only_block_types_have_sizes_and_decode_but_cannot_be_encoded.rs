@@ -1,14 +1,14 @@
 use super::*;
 #[test]
 fn read_only_block_types_have_sizes_and_decode_but_cannot_be_encoded() {
-    use crate::{GGML_Q4_1, GGML_Q4_K, GGML_Q5_0, GGML_Q5_1, GGML_Q6_K, GGML_Q8_1};
+    use crate::{GGML_Q3_K, GGML_Q4_1, GGML_Q5_0, GGML_Q5_1, GGML_Q5_K, GGML_Q8_1};
     for (ty, bytes, elems) in [
         (GGML_Q4_1, 20, 32),
         (GGML_Q5_0, 22, 32),
         (GGML_Q5_1, 24, 32),
         (GGML_Q8_1, 36, 32),
-        (GGML_Q4_K, 144, 256),
-        (GGML_Q6_K, 210, 256),
+        (GGML_Q3_K, 110, 256),
+        (GGML_Q5_K, 176, 256),
     ] {
         assert_eq!(nbytes(ty, elems * 3).unwrap(), bytes * 3);
         assert!(nbytes(ty, elems + 1).unwrap_err().0.contains("multiple"));

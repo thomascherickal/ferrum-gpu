@@ -24,6 +24,47 @@ fn deq_q2k(rec: u32, p: u32) -> f32 {
     return bitcast<f32>(w[rec]) * f32(sc & 15u) * f32(q) - bitcast<f32>(w[rec + 1u]) * f32(sc >> 4u);
 }
 
+// byte i of the bytes that start at word `base`
+fn kb(base: u32, i: u32) -> u32 { return (w[base + i / 4u] >> (8u * (i % 4u))) & 0xffu; }
+
+// element p (0..256) of the Q4_K record at `rec` (37 words: d, dmin, 12 scale bytes, 128 quant
+// bytes): pair (64) -> nibble (32, low first) -> l; sub-block j = 2 * pair + nibble has a 6-bit
+// scale and min packed as ggml's get_scale_min_k4
+fn deq_q4k(rec: u32, p: u32) -> f32 {
+    let pair = p / 64u; let hi = (p % 64u) / 32u; let l = p % 32u;
+    let j = 2u * pair + hi;
+    var sc = kb(rec + 2u, j) & 63u;
+    var m = kb(rec + 2u, j + 4u) & 63u;
+    if (j >= 4u) {
+        sc = (kb(rec + 2u, j + 4u) & 15u) | ((kb(rec + 2u, j - 4u) >> 6u) << 4u);
+        m = (kb(rec + 2u, j + 4u) >> 4u) | ((kb(rec + 2u, j) >> 6u) << 4u);
+    }
+    let byte = kb(rec + 5u, pair * 32u + l);
+    let q = select(byte & 15u, byte >> 4u, hi == 1u);
+    return bitcast<f32>(w[rec]) * f32(sc) * f32(q) - bitcast<f32>(w[rec + 1u]) * f32(m);
+}
+
+// element p (0..256) of the Q6_K record at `rec` (53 words: d, 16 signed scale bytes, 128 low-nibble
+// bytes, 64 high-bit bytes): half (128) -> quarter (32) -> l; scale p / 16
+fn deq_q6k(rec: u32, p: u32) -> f32 {
+    let half = p / 128u; let quarter = (p % 128u) / 32u; let l = p % 32u;
+    let lb = kb(rec + 5u, half * 64u + l + 32u * (quarter % 2u));
+    let low = select(lb & 15u, lb >> 4u, quarter >= 2u);
+    let high = (kb(rec + 37u, half * 32u + l) >> (2u * quarter)) & 3u;
+    let s = bitcast<i32>(kb(rec + 1u, p / 16u) << 24u) >> 24u;
+    return bitcast<f32>(w[rec]) * f32(s) * (f32(low | (high << 4u)) - 32.0);
+}
+
+// words of one super-block record: kind 6 Q2_K, 7 Q4_K, 8 Q6_K
+fn kwords(kind: u32) -> u32 { return select(select(53u, 37u, kind == 7u), 22u, kind == 6u); }
+
+// element p (0..256) of a super-block record of kind 6, 7 or 8
+fn deq_k(kind: u32, rec: u32, p: u32) -> f32 {
+    if (kind == 6u) { return deq_q2k(rec, p); }
+    if (kind == 7u) { return deq_q4k(rec, p); }
+    return deq_q6k(rec, p);
+}
+
 fn record_words(kind: u32) -> u32 {
     if (kind == 1u || kind == 3u) { return 5u; }
     return select(16u, 9u, kind == 0u || (kind >= 4u && kind != 6u));

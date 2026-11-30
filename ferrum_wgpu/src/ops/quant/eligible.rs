@@ -9,6 +9,8 @@ impl QKind {
             QKind::F16 => GGML_F16,
             QKind::Fp4 => GGML_MXFP4,
             QKind::Q2K => GGML_Q2_K,
+            QKind::Q4K => GGML_Q4_K,
+            QKind::Q6K => GGML_Q6_K,
             QKind::Fp8E4M3 | QKind::Fp8E5M2 => return None,
         })
     }
@@ -23,12 +25,14 @@ impl QKind {
             QKind::Fp8E4M3 => "FP8 E4M3",
             QKind::Fp8E5M2 => "FP8 E5M2",
             QKind::Q2K => "Q2_K",
+            QKind::Q4K => "Q4_K",
+            QKind::Q6K => "Q6_K",
         }
     }
 
     /// Elements per block along the input axis.
     pub fn elems(self) -> usize {
-        if self == QKind::Q2K {
+        if self.is_k() {
             QK_K
         } else {
             QK
@@ -43,6 +47,8 @@ impl QKind {
             QKind::F16 => 2 * QK,
             QKind::Fp4 => mxfp4::BLOCK,
             QKind::Q2K => ferrum_gguf::blocks::Q2_K_BLOCK,
+            QKind::Q4K => ferrum_gguf::blocks::Q4_K_BLOCK,
+            QKind::Q6K => ferrum_gguf::blocks::Q6_K_BLOCK,
         }
     }
 
@@ -55,6 +61,10 @@ impl QKind {
             QKind::Fp4 => 1 + QK / 8,
             QKind::Fp8E4M3 | QKind::Fp8E5M2 => 1 + QK / 4,
             QKind::Q2K => 2 + 16 / 4 + QK_K / 16,
+            // d, dmin, 12 scale bytes, 128 quant bytes
+            QKind::Q4K => 2 + 12 / 4 + QK_K / 8,
+            // d, 16 scale bytes, 128 low-nibble bytes, 64 high-bit bytes
+            QKind::Q6K => 1 + 16 / 4 + QK_K / 8 + QK_K / 16,
         }
     }
 
@@ -68,17 +78,18 @@ impl QKind {
             QKind::Fp8E4M3 => 4,
             QKind::Fp8E5M2 => 5,
             QKind::Q2K => 6,
+            QKind::Q4K => 7,
+            QKind::Q6K => 8,
         }
+    }
+
+    /// Is this a super-block (256-element, "K") format?
+    pub fn is_k(self) -> bool {
+        matches!(self, QKind::Q2K | QKind::Q4K | QKind::Q6K)
     }
 
     /// Does the kernel set of the first three formats handle this one (else `qlinear_ext` does)?
     pub(super) fn is_core(self) -> bool {
         matches!(self, QKind::Q8_0 | QKind::Q4_0 | QKind::F16)
     }
-}
-
-/// Whether a matrix with this input width can be kept quantised in 32-element blocks (whole
-/// blocks along `k`). Q2_K needs 256: use [`eligible_for`] when the format is known.
-pub fn eligible(k: usize) -> bool {
-    k > 0 && k.is_multiple_of(QK)
 }

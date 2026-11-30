@@ -9,11 +9,7 @@
 //                  element j + 16; value = d * (f32(nibble) - 8).
 // The dequantised value is formed first and then multiplied by x, so it is bit-identical to the
 // CPU decode; only the order of the final sum differs. One invocation per output element.
-struct U { rows: u32, k: u32, n: u32, kind: u32 }
-@group(0) @binding(0) var<storage, read> x: array<f32>;
-@group(0) @binding(1) var<storage, read> w: array<u32>;
-@group(0) @binding(2) var<storage, read_write> y: array<f32>;
-@group(0) @binding(3) var<uniform> u: U;
+//! use common/qlinear_io
 
 @compute @workgroup_size(64)
 fn main(@builtin(global_invocation_id) g: vec3<u32>) {

@@ -4,7 +4,7 @@ use super::*;
 pub const BLOCK: usize = 16 + QK_K / 4 + 4;
 
 /// ggml's `nearest_int`: round half to even through the float-magic trick.
-pub(super) fn nearest_int(x: f32) -> i32 {
+pub(crate) fn nearest_int(x: f32) -> i32 {
     let bits = (x + 12_582_912.0).to_bits() as i32;
     (bits & 0x007f_ffff) - 0x0040_0000
 }
