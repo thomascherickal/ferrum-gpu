@@ -19,20 +19,20 @@ pub struct Progress {
 
 /// `batch` windows of `context` tokens and their next-token targets, starting at random offsets.
 pub fn make_batch(
-    text: &[u8],
+    tokens: &[usize],
     context: usize,
     batch: usize,
     rng: &mut Rng,
 ) -> (Vec<usize>, Vec<usize>) {
-    let starts = text.len() - context; // windows need one byte past the end for the target
+    let starts = tokens.len() - context; // windows need one token past the end for the target
     let (mut ids, mut targets) = (
         Vec::with_capacity(batch * context),
         Vec::with_capacity(batch * context),
     );
     for _ in 0..batch {
         let s = rng.below(starts);
-        ids.extend(text[s..s + context].iter().map(|&b| usize::from(b)));
-        targets.extend(text[s + 1..s + context + 1].iter().map(|&b| usize::from(b)));
+        ids.extend_from_slice(&tokens[s..s + context]);
+        targets.extend_from_slice(&tokens[s + 1..s + context + 1]);
     }
     (ids, targets)
 }

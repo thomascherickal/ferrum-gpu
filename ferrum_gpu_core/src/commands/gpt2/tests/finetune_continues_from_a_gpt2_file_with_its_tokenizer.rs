@@ -15,6 +15,11 @@ fn finetune_continues_from_a_gpt2_file_with_its_tokenizer() {
     ));
     assert!(t.contains("steps: 14") && !t.contains("tokenizer:"), "{t}");
     assert!(is_gpt2(g.to_str().unwrap()));
+    let seq = err(&format!(
+        "finetune-gguf --device cpu --model {} --data {c} --out x --seq 8",
+        m.display()
+    ));
+    assert!(seq.contains("takes --context"), "{seq}");
     assert!(err(&format!(
         "finetune-gguf --device cpu --model {} --data {c} --out x",
         "/nope"
@@ -63,7 +68,7 @@ fn unsupported_and_misplaced_options_are_refused_by_name() {
     let t = |extra: &str| err(&format!("train --device cpu --data {c} --out {o} {extra}"));
     assert!(t("--preset tiny --dropout 1.5").contains("--dropout must be in [0, 1)"));
     assert!(t("--preset tiny --arch bert").contains("unknown '"));
-    assert!(t("--preset tiny --arch llama --epochs 3").contains("--epochs needs --arch gpt2"));
+    assert!(t("--preset tiny --arch llama --tie").contains("--tie needs --arch gpt2"));
     assert!(t("--preset tiny --arch llama --embed 8").contains("--embed needs --arch gpt2"));
     assert!(t("--preset huge").contains("unknown --preset"));
     assert!(t("--preset tiny --vocab 100").contains("tokenizer"));

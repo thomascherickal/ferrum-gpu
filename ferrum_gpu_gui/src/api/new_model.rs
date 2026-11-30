@@ -40,12 +40,13 @@ pub(crate) fn train(app: &Arc<App>, req: &Request) -> Response {
     };
     let parsed = (|| {
         Ok::<_, Response>(TrainSpec {
-            text,
+            tokens: text.iter().map(|&b| usize::from(b)).collect(),
             steps: field(&j, "steps", 100.0, 1.0, 100_000.0)? as usize,
             lr: field(&j, "lr", 0.01, 1e-6, 1.0)? as f32,
             batch: field(&j, "batch", 8.0, 1.0, 256.0)? as usize,
             context: field(&j, "context", 32.0, 1.0, 4096.0)? as usize,
             seed: field(&j, "seed", 1.0, 0.0, 9.0e15)? as u64,
+            tuning: ferrum_gpu_core::engine::Tuning::default(),
         })
     })();
     let val = match field(&j, "val", 0.0, 0.0, f64::from(validation::MAX_FRACTION)) {

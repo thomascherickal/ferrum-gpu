@@ -1,7 +1,8 @@
 use super::*;
 
-/// The training loop both backends share: warmup + cosine learning rate, global-norm clip 1.0,
-/// AdamW, progress after every step, early stop. `step` runs one optimizer step.
+/// The training loop both backends share: warmup + cosine learning rate, global-norm clip, AdamW
+/// (all from `spec.tuning`), progress after every step, early stop and an optional time limit.
+/// `step` runs one optimizer step.
 pub fn run_training(
     spec: &TrainSpec,
     progress: &Arc<Mutex<Progress>>,
@@ -9,10 +10,12 @@ pub fn run_training(
 ) -> Result<(), String> {
     let sched = Schedule {
         base_lr: spec.lr,
-        warmup: (spec.steps as u64 / 10).clamp(1, 20),
+        warmup: spec.tuning.warmup_for(spec.steps),
         total: spec.steps as u64,
     };
     let mut rng = Rng::new(spec.seed);
+    let start = std::time::Instant::now();
+    let limit = spec.tuning.max_seconds;
     lock(progress).total = spec.steps;
     for i in 1..=spec.steps {
         let mut p = lock(progress);
@@ -23,14 +26,8 @@ pub fn run_training(
             break;
         }
         drop(p);
-        let (ids, targets) = make_batch(&spec.text, spec.context, spec.batch, &mut rng);
-        let cfg = StepConfig {
-            adam: Adam {
-                weight_decay: 0.01,
-                ..Adam::new(sched.lr_at(i as u64))
-            },
-            clip: 1.0,
-        };
+        let (ids, targets) = make_batch(&spec.tokens, spec.context, spec.batch, &mut rng);
+        let cfg = spec.tuning.step_config(sched.lr_at(i as u64));
         let stats = step(&ids, &targets, spec.batch, &cfg)?;
         if !stats.loss.is_finite() {
             return Err(format!(
@@ -41,6 +38,9 @@ pub fn run_training(
         let mut p = lock(progress);
         p.step = i;
         p.losses.push(stats.loss);
+        if limit > 0.0 && start.elapsed().as_secs_f64() >= limit {
+            p.stop = true;
+        }
     }
     Ok(())
 }

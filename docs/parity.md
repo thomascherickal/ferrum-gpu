@@ -1,6 +1,6 @@
 # Parity ledger: ferrum-gpu versus ferrum-cpu
 
-Written for M0 of [matcher-plan.md](../matcher-plan.md). Audited against **ferrum-cpu commit `56a9d3ada59df2a7f3f4e128d04a96b59211581c`** (read-only, 2026-11-11). ferrum-cpu is a reference for behaviour only; nothing here links to it (see the independence rule in matcher-plan.md section 0).
+Written for M0 of [matcher-plan.md](../matcher-plan.md). Audited against **ferrum-cpu commit `56a9d3ada59df2a7f3f4e128d04a96b59211581c`** (read-only, 2026-11-11); **re-audited against `04fc1a9` on 2026-11-30** (its only changes since are a GUI light-mode toggle, which ferrum-gpu already has, and an AGENTS.md template), with every command's flag table checked by running the binary. ferrum-cpu is a reference for behaviour only; nothing here links to it (see the independence rule in matcher-plan.md section 0).
 
 **How deep the audit went.** Read in source: the flag tables (`slm_cli/src/args.rs`), presets (`slm_cli/src/preset.rs`), GGUF quantization constants and dequantizers (`ferrum_core/src/gguf/{format,dequant}.rs`), the accepted architectures (`gguf/llama.rs`), the server routes, limits and flags (`slm_server/src/{http,limits,cli}.rs`). Read only as documentation (README, STATUS, `--help` text): behaviour of `prepare`, `tokenize`, checkpoints, the chat template, export commands, LightEval. Those rows say "doc" and are re-read in their own phase before work starts.
 
@@ -71,6 +71,22 @@ Decision: when `--arch gpt2` is selected the ferrum-cpu preset sizes are used (M
 
 ## Commands and flags
 
+How `finetune-gguf` handles each kind of model file (2026-11-30):
+
+```mermaid
+flowchart LR
+    f["finetune-gguf --model F"]:::root --> g{"gpt2 file?"}:::q
+    g -- yes --> t2["gpt2 trainer: all flags, QAT on"]:::c0
+    g -- no --> tk{"has a tokenizer?"}:::q
+    tk -- yes --> imp["encode with its tokenizer, ferrum-cpu defaults, keep tokenizer.* in the output"]:::c1
+    tk -- no --> byt["byte ids, GUI recipe"]:::c2
+    classDef root fill:#dbeafe,stroke:#2563eb,color:#111
+    classDef q fill:#fef3c7,stroke:#d97706,color:#111
+    classDef c0 fill:#dcfce7,stroke:#16a34a,color:#111
+    classDef c1 fill:#fce7f3,stroke:#db2777,color:#111
+    classDef c2 fill:#ede9fe,stroke:#7c3aed,color:#111
+```
+
 ```mermaid
 flowchart LR
     a["Commands and flags"]:::root
@@ -125,8 +141,8 @@ ferrum-cpu flags are from its flag tables. "Phase" is where the gap closes.
 | `run-gguf`: `--quant --max --temp --gen-seed --top-k --top-p --rep` | yes | **have (M5)**: same sampling flags as `generate`, for GPT-2 files and for imported Llama/Qwen files with their own tokenizer | have | |
 | `run-gguf`: `--stop`, `--ids`, `--raw`, chat template, `--force`, `--resume` | yes | **have (M5)**: `--stop`, `--ids`, `--raw` and the chat template (ChatML, Llama-3, `[INST]`, Zephyr) for imported files; the reply ends at the end-of-turn token. `--resume` (overlaying a checkpoint on an imported model) is deliberately different: ferrum-cpu fine-tunes into a separate `.flck` checkpoint that run-gguf overlays, while `finetune-gguf` here writes a complete GGUF, so there is nothing to overlay; `--force` is accepted and does nothing | partial | |
 | `finetune-gguf` on a GPT-2 file (ours; ferrum-cpu's is for Llama/Qwen) | no | **have (M4)**, keeps the file's tokenizer | different | |
-| `finetune-gguf` options (`--epochs --lr --batch --seq --weight_decay --dropout --clip --warmup --qat --seed --threads --resume --sample --max-seconds`) | yes | exists, fewer options; ferrum-cpu writes an `.flck` checkpoint, we write a GGUF | partial | M4 |
-| `export-gguf` (`--quant`) | yes | **have (M3)**: f32/int8/int4 out; also f16, fp4 (MXFP4) and q2 (Q2_K), which ferrum-cpu does not offer or read | have | |
+| `finetune-gguf` options (`--epochs --lr --batch --seq --weight_decay --dropout --clip --warmup --qat --seed --threads --resume --sample --max-seconds`) | yes | **have (2026-11-30)** for imported Llama/Qwen files: the corpus is encoded with the file's own tokenizer and the output keeps the `tokenizer.*` metadata (before this, the llama path trained on raw bytes and wrote a byte-level file); `--epochs --seq --warmup --clip --weight_decay --max-seconds --sample` work on both families (`--seq` is `--context`; a gpt2 file refuses `--seq` and names `--context`). Flags left out take ferrum-cpu's `finetune-gguf` defaults for an imported file (lr 1e-4, batch 8, window 64 capped at the context, 3 epochs, warmup 0, weight decay 0, clip 1.0, seed 1337), so the same command nudges the model as gently on both engines; a byte-level llama file keeps the old recipe (lr 3e-3, batch 4, window 32, 100 steps, decay 0.01). `--dropout`, `--qat` and `--resume` are gpt2-only and a Llama/Qwen file refuses them by name. Checked on the CPU backend in the tests and on the NVIDIA MX330 by hand (12-token fixture, loss 2.7351 to 0.4290 in 49 steps). ferrum-cpu writes an `.flck` checkpoint, we write a complete GGUF | partial (dropout, QAT, resume on Llama/Qwen) | |
+| `export-gguf` (`--quant`) | yes | **have (M3)**: f32/int8/int4 out; an imported Llama/Qwen file keeps its tokenizer (fixed 2026-11-30; it was written byte-level); also f16, fp4 (MXFP4) and q2 (Q2_K), which ferrum-cpu does not offer or read | have | |
 | `export-ollama` (`--bin`, `--modelfile-only`), `export-lmstudio` (`--repo`, `--bin`) | yes | **have (M6)**, flag-style (`--model`, `--name`); same Modelfile and `lms` commands. **Ollama 0.40.2: tested against a real `ollama serve`** (private HOME and model directory, CPU only): the model registers, Ollama describes it as family `gpt2`, and its raw greedy text equals ours. **LM Studio: fake `lms` in the default suite, plus an opt-in real `lms import` (2026-11-14) that registered the model and ran it in llama.cpp with our text.** Ollama and llama.cpp also verified on the GPU (CUDA, Vulkan). See docs/interop.md | have | |
 | `eval` (`--json`) | yes | **have (M4)**, plus `--ctx` | have | |
 | `eval-gguf` (`--ctx --quant --resume --force --json`) | yes | **have (M5)**: `eval-gguf` is an alias of `eval`, which takes `--ctx --quant --json` and scores GPT-2 and imported files with their own tokenizers. `--resume` is deliberately different for the same reason as in `run-gguf` (our fine-tuned model is a complete GGUF) | have | |
@@ -255,7 +271,7 @@ flowchart LR
 | DVC pipeline (`dvc.yaml`, `params.yaml`) | yes | files exist at the repository root; DVC itself was never run | partial |
 | `scripts/fetch.sh` pinned download | yes | `scripts/fetch.sh` exists (not run against the network) | partial |
 | Browser | `slm_wasm` CPU in WASM | WebGPU in the tab | different (Phase 5b) |
-| GUI: tabs | 12 (Datasets, Prepare, Train, Generate, Evaluate, Models, GGUF, Fine-tune, Export, Serve, System, Capable) | 4 (Device, Model, Train, Generate); the CLI does the rest | different, on purpose: the GUI is a window onto training and sampling, not a second front end |
+| GUI: tabs | 12 (Datasets, Prepare, Train, Generate, Evaluate, Models, GGUF, Fine-tune, Export, Serve, System, Capable) | 15 (2026-11-30, from `web/index.html`): Datasets, Prepare, Train, Models, Fine-tune, Evaluate, Generate, Export, Serve, Capable, Device, plus the GPU lab and three Lab tabs. ferrum-cpu's GGUF tab (inspect a file, run an imported model) is split between Models (inspect) and Generate (run); its System tab is Device | have |
 | GUI: Train options | architecture, epochs/token budget, stride, LR/cosine/warmup, validation share, checkpoints | steps, LR, batch, context, **validation share (2026-11-12)**; warmup and clip are fixed | partial |
 | GUI: Generate options | temperature, top-k, top-p, repetition penalty, stop strings | temperature, top-k, **stop strings (2026-11-12)**; no top-p or repetition penalty (the byte engine has none) | partial |
 | GUI: checkpoints | save/load a model | **have**: Download GGUF (f32, q8_0, q4_0) and Load a GGUF | have |

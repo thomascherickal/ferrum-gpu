@@ -46,7 +46,7 @@ fn the_loss_of_an_untrained_byte_model_is_finite_and_of_the_order_of_ln_vocab() 
     let uniform = (256f32).ln();
     for seed in [1, 2, 7] {
         let m = fresh_model("tiny", seed).unwrap();
-        let loss = mean_loss(&m, b"the quick brown fox jumps over the lazy dog", 16).unwrap();
+        let loss = mean_loss(&m, &ids(b"the quick brown fox jumps over the lazy dog"), 16).unwrap();
         assert!(
             loss.is_finite() && loss > 0.5 * uniform && loss < 2.0 * uniform,
             "{seed}: {loss}"
@@ -57,15 +57,19 @@ fn the_loss_of_an_untrained_byte_model_is_finite_and_of_the_order_of_ln_vocab() 
 #[test]
 fn no_pair_means_no_loss() {
     let m = fresh_model("tiny", 1).unwrap();
-    assert_eq!(mean_loss(&m, b"", 16), None);
-    assert_eq!(mean_loss(&m, b"a", 16), None);
-    assert!(mean_loss(&m, b"ab", 16).is_some());
+    assert_eq!(mean_loss(&m, &[], 16), None);
+    assert_eq!(mean_loss(&m, &ids(b"a"), 16), None);
+    assert!(mean_loss(&m, &ids(b"ab"), 16).is_some());
 }
 
 #[test]
 fn the_loss_does_not_depend_on_how_windows_are_cut_much_but_does_on_the_text() {
     let m = fresh_model("tiny", 2).unwrap();
-    let a = mean_loss(&m, b"aaaaaaaaaaaaaaaa", 8).unwrap();
-    let b = mean_loss(&m, b"zqxjvkwpyfbgmcud", 8).unwrap();
+    let a = mean_loss(&m, &ids(b"aaaaaaaaaaaaaaaa"), 8).unwrap();
+    let b = mean_loss(&m, &ids(b"zqxjvkwpyfbgmcud"), 8).unwrap();
     assert_ne!(a, b);
+}
+
+fn ids(b: &[u8]) -> Vec<usize> {
+    b.iter().map(|&x| usize::from(x)).collect()
 }

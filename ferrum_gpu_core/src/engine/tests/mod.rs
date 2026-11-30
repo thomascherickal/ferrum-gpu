@@ -12,12 +12,13 @@ fn pattern(n: usize) -> Vec<u8> {
 
 fn spec(steps: usize) -> TrainSpec {
     TrainSpec {
-        text: pattern(600),
+        tokens: ids(&pattern(600)),
         steps,
         lr: 0.01,
         batch: 4,
         context: 24,
         seed: 3,
+        tuning: Tuning::default(),
     }
 }
 
@@ -41,3 +42,8 @@ mod generation_respects_limits_and_the_sampler;
 mod presets_are_valid_models_and_unknown_names_are_refused;
 mod the_cpu_backend_learns_a_repeating_text_and_continues_it;
 mod the_loop_reports_progress_follows_the_schedule_and_can_be_stopped;
+
+fn ids(b: &[u8]) -> Vec<usize> {
+    b.iter().map(|&x| usize::from(x)).collect()
+}
+mod tuning_sets_warmup_clip_decay_and_a_time_limit;

@@ -11,10 +11,10 @@ impl App {
         val_fraction: f32,
     ) -> Result<(), String> {
         let (train, val) = {
-            let (t, v) = split(&spec.text, val_fraction)?;
+            let (t, v) = split(&spec.tokens, val_fraction)?;
             (t.to_vec(), v.to_vec())
         };
-        spec.text = train;
+        spec.tokens = train;
         let context = spec.context;
         let model = lock(&self.model)
             .clone()

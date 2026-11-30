@@ -11,7 +11,7 @@ pub const MIN_BYTES: usize = 2;
 
 /// Split `text` into `(train, validation)`: the last `fraction` of the bytes, at least
 /// [`MIN_BYTES`], is held out. A fraction of `0` holds nothing out.
-pub fn split(text: &[u8], fraction: f32) -> Result<(&[u8], &[u8]), String> {
+pub fn split<T>(text: &[T], fraction: f32) -> Result<(&[T], &[T]), String> {
     if fraction == 0.0 {
         return Ok((text, &[]));
     }
@@ -30,12 +30,11 @@ pub fn split(text: &[u8], fraction: f32) -> Result<(&[u8], &[u8]), String> {
     Ok(text.split_at(text.len() - held))
 }
 
-/// Mean next-token cross-entropy of `m` on `text` (bytes are the token ids) over non-overlapping
+/// Mean next-token cross-entropy of `m` on the token `ids` over non-overlapping
 /// windows of at most `context` tokens; `None` when the text has no next-token pair or the model
 /// cannot score it.
-pub fn mean_loss(m: &Llama, text: &[u8], context: usize) -> Option<f32> {
+pub fn mean_loss(m: &Llama, ids: &[usize], context: usize) -> Option<f32> {
     let (mut sum, mut n) = (0.0f64, 0usize);
-    let ids: Vec<usize> = text.iter().map(|&b| usize::from(b)).collect();
     for w in ids.chunks(context.clamp(2, m.cfg.ctx)) {
         if w.len() < 2 {
             continue;

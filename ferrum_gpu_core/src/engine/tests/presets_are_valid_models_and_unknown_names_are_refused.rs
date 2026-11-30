@@ -27,7 +27,8 @@ fn presets_are_valid_models_and_unknown_names_are_refused() {
 
 #[test]
 fn batches_are_shifted_windows_chosen_by_the_seed() {
-    let text = pattern(200);
+    let text = ids(&pattern(200));
+    let abcd = ids(b"abcd");
     let (ids, targets) = make_batch(&text, 10, 3, &mut Rng::new(1));
     assert_eq!((ids.len(), targets.len()), (30, 30));
     for w in 0..3 {
@@ -43,7 +44,7 @@ fn batches_are_shifted_windows_chosen_by_the_seed() {
     );
     assert_ne!(make_batch(&text, 10, 3, &mut Rng::new(2)).0, ids);
     // the last window may end exactly at the final byte
-    let (i, t) = make_batch(b"abcd", 3, 50, &mut Rng::new(9));
+    let (i, t) = make_batch(&abcd, 3, 50, &mut Rng::new(9));
     assert!(i.iter().chain(&t).all(|&x| (97..=100).contains(&x)));
 }
 
@@ -62,7 +63,7 @@ fn train_specs_are_validated_with_the_reason() {
     assert!(bad(&|s| s.batch = 1000).contains("batch"));
     assert!(bad(&|s| s.context = 0).contains("context"));
     assert!(bad(&|s| s.context = 65).contains("context"));
-    assert!(bad(&|s| s.text = vec![1; 24]).contains("needs more"));
+    assert!(bad(&|s| s.tokens = vec![1; 24]).contains("needs more"));
     assert!(bad(&|s| s.lr = 0.0).contains("lr"));
     assert!(bad(&|s| s.lr = f32::NAN).contains("lr"));
     assert!(bad(&|s| s.lr = 5.0).contains("lr"));

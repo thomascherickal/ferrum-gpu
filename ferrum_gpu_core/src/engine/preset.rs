@@ -40,8 +40,8 @@ pub fn fresh_model_with(name: &str, seed: u64, tied: bool) -> Result<Llama, Stri
 /// What a training run needs.
 #[derive(Clone, Debug, PartialEq)]
 pub struct TrainSpec {
-    /// Training text as bytes (the byte tokenizer's ids).
-    pub text: Vec<u8>,
+    /// Training token ids (a byte model's ids are its bytes).
+    pub tokens: Vec<usize>,
     /// Optimizer steps.
     pub steps: usize,
     /// Peak learning rate.
@@ -52,6 +52,8 @@ pub struct TrainSpec {
     pub context: usize,
     /// Seed of the window choice.
     pub seed: u64,
+    /// Warmup, clip, weight decay and time limit.
+    pub tuning: Tuning,
 }
 
 impl TrainSpec {
@@ -66,16 +68,22 @@ impl TrainSpec {
         if self.context == 0 || self.context > cfg.ctx {
             return Err(format!("context must be in 1..={}", cfg.ctx));
         }
-        if self.text.len() <= self.context {
+        if let Some(&bad) = self.tokens.iter().find(|&&t| t >= cfg.vocab) {
             return Err(format!(
-                "the text has {} bytes but needs more than the context of {}",
-                self.text.len(),
+                "token id {bad} is outside the vocabulary of {}",
+                cfg.vocab
+            ));
+        }
+        if self.tokens.len() <= self.context {
+            return Err(format!(
+                "the text has {} tokens but needs more than the context of {}",
+                self.tokens.len(),
                 self.context
             ));
         }
         if !(self.lr.is_finite() && self.lr > 0.0 && self.lr <= 1.0) {
             return Err("lr must be in (0, 1]".into());
         }
-        Ok(())
+        self.tuning.validate()
     }
 }

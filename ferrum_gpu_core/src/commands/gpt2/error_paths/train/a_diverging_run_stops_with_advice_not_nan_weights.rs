@@ -21,17 +21,17 @@ pub(super) fn finetune_refuses_a_gpt2_only_flag_for_a_llama_file() {
     let (d, corpus) = scratch("ftllama");
     let llama = d.join("l.gguf");
     ok(&format!(
-        "train --device cpu --arch llama --preset tiny --steps 3 --batch 2 --context 16 --data {} --out {}",
+        "train --device cpu --arch llama --preset tiny --steps 3 --batch 2 --context 16 --sample --data {} --out {}",
         corpus.display(),
         llama.display()
     ));
     let e = err(&format!(
-        "finetune-gguf --device cpu --model {} --data {} --out {} --warmup 2",
+        "finetune-gguf --device cpu --model {} --data {} --out {} --cosine",
         llama.display(),
         corpus.display(),
         d.join("o.gguf").display()
     ));
-    assert!(e.contains("--warmup needs a gpt2 model"), "{e}");
+    assert!(e.contains("--cosine needs a gpt2 model"), "{e}");
 }
 
 #[test]
