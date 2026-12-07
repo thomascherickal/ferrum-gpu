@@ -40,9 +40,33 @@ flowchart TB
     classDef no fill:#fecaca,stroke:#991b1b,color:#1c1917
 ```
 
-## Phase 0: verify the unknowns
+## Phase 0: verify the unknowns (done 2026-12-07)
 
-The survey could not confirm these, so each gets a one-line answer in this file before anything is built: `.flck` resume, the verbose and debug trace, the interrupt-then-checkpoint exit, `/v1/completions`, k-quant export, rope scaling, bits per byte in `eval`, and whether LightEval already works against the GPU server's routes.
+Each unknown from the survey was checked against the ferrum-gpu source, with ferrum-cpu read only for what it does. Two real gaps remain; the rest are not gaps.
+
+| Item | Answer | Gap? |
+|---|---|---|
+| `.flck` resume | By design: `finetune-gguf` writes a complete GGUF, so there is nothing to overlay (`docs/parity.md`) | no |
+| `--verbose`, `--debug` | Both switches exist (`gpt2/train_flags.rs`) | no |
+| Interrupt, checkpoint, exit 130 | Absent; only `--max-seconds` and the `.stop` file stop a run. ferrum-cpu uses the `ctrlc` crate | **yes** |
+| `/v1/completions` | Not a ferrum-cpu server route (it is LM Studio's); both servers have the same four routes | no |
+| K-quant export | Q2_K, Q4_K and Q6_K are written; Q5_K, Q4_1 and Q8_1 are not, and ferrum-cpu writes them | **yes** |
+| Rope scaling | Linear and `rope_freqs.weight` are read (`ferrum_model/src/gguf/llama/tensor_read.rs`); yarn and longrope are absent on both sides | no |
+| Bits per byte in `eval` | Printed and in the JSON (`commands/llm/eval.rs`) | no |
+| LightEval | ferrum-cpu's adapter was driven against this server on 2026-11-12 | no |
+
+```mermaid
+flowchart LR
+    q["8 unknowns"]:::check --> no["6 are not gaps"]:::yes
+    q --> gap["2 real gaps"]:::no
+    gap --> g1["Ctrl-C checkpoint: Phase 5"]:::train
+    gap --> g2["Q5_K, Q4_1, Q8_1 writers: Phase 2"]:::mem
+    classDef check fill:#fde68a,stroke:#92400e,color:#1c1917
+    classDef yes fill:#bbf7d0,stroke:#166534,color:#1c1917
+    classDef no fill:#fecaca,stroke:#991b1b,color:#1c1917
+    classDef train fill:#fed7aa,stroke:#9a3412,color:#1c1917
+    classDef mem fill:#bbf7d0,stroke:#166534,color:#1c1917
+```
 
 ## Phase 1: real hardware
 
@@ -50,7 +74,7 @@ Run the lab kit on Windows (DX12), macOS (Metal), AMD and Apple Silicon, record 
 
 ## Phase 2: memory honesty
 
-Free-VRAM discovery per backend (Vulkan memory budget, DXGI, Metal working set) feeds the preflight, replacing the blind `--gpu-mem-mb` default. Then direct GPU kernels for the k-quants and fp4/fp8, so those weights stay packed on the device instead of being dequantised on load. Larger models on 2 GB cards depend on both.
+Free-VRAM discovery per backend (Vulkan memory budget, DXGI, Metal working set) feeds the preflight, replacing the blind `--gpu-mem-mb` default. Then direct GPU kernels for the k-quants and fp4/fp8, so those weights stay packed on the device instead of being dequantised on load. Add the Q5_K, Q4_1 and Q8_1 file writers that ferrum-cpu has. Larger models on 2 GB cards depend on the first two.
 
 ```mermaid
 flowchart LR
@@ -70,7 +94,9 @@ Give the Llama trainer a BPE tokenizer path, a tied head, dropout and Q8_0 QAT, 
 
 Wire GPU scoring into `/v1/loglikelihood` and GPU decode into `auto` once the larger-model measurements say it wins. Serve imported Llama and Qwen files with chat templates. Check LightEval against the server, and add bits per byte to `eval` and to the Studio Evaluate tab.
 
-## Phase 5: small-VRAM training
+## Phase 5: long runs and small-VRAM training
+
+First, make long runs safe: catch Ctrl-C with the portable `ctrlc` crate so `train` and `finetune-gguf` save a checkpoint and exit 130, and a second Ctrl-C exits at once.
 
 Gradient accumulation first, because an accumulate shader already exists and most of the work is orchestration. Then LoRA: adapter matmul kernels for forward and backward, a frozen base, adapter checkpoints and a merge on export. LoRA is not in ferrum-cpu either, so it is a GPU-first feature rather than a parity item.
 
