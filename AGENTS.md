@@ -16,7 +16,7 @@ Project-wide rules and automation standards for all coding agents and contributo
   - **End-to-end (E2E) tests** (full user-facing workflows across the entire stack)
   - **Performance & load tests** (latency, throughput, and behavior under expected/peak load)
   - **Security tests** (authentication, authorization, input validation, and vulnerability checks)
-- **Test Suite Runtime Limit**: Optimize the complete test suite so that it never takes more than **30 minutes** to run.
+- **Test Suite Runtime Limit**: Optimize the complete test suite so that it never takes more than **30 minutes** to run. Here "complete" means every test run of the gate **and** the coverage run together, not either alone (project rule 20).
 - **Live Test Timing**: Maintain `test-time-report.md` in every repository to record live execution times for all tests and suites, flagging slow tests for optimization.
 - **Commit Gate**: Enforce a commit/CI gate that blocks commits and merges if any test fails, if code coverage drops below 100%, or if the test suite exceeds the 30-minute limit.
 - **Gate before every commit**: `scripts/gate.sh` must pass on the exact content being committed (see project rule 19).
@@ -63,7 +63,7 @@ Run the following steps after each commit/push:
 
 1. Verify all functional, edge-case, regression, and applicable expanded tests (unit, integration, smoke, E2E, performance/load, security) pass.
 2. Confirm 100% code coverage with zero regressions.
-3. Verify the complete test suite runs in under 30 minutes and update `test-time-report.md` with live timings.
+3. Verify the complete test suite (the test steps and the coverage run together) runs in under 30 minutes and update `test-time-report.md` with live timings.
 4. Verify no source code or test file exceeds 100 lines (non-code files such as markup, JSON, and Markdown are excluded) and that documentation pages include 1 useful colored Mermaid diagram without text overflowing every 200 words.
 5. Run duplicate-code detection, review for per-commit performance optimizations, and remove any unnecessary or dead code blocks.
 6. Run language-specific linters, formatters, and static analysis checks (DRY/SOLID compliance).
@@ -228,3 +228,11 @@ Transformers, GGUF in and out. Plan: `PLAN.md` (index) and `docs/plans/PHASE-*.m
     installed this rule and for commits that change no code (documentation or generated files alone); never use it
     to commit code that has not been gated. Batch related changes into one commit: a gate run takes about 20 to
     30 minutes.
+20. **The tests and the coverage run together take under 30 minutes (user decision 2026-12-07; it replaces the
+    separate 20-minute limits for the test steps and for coverage).** The gate's `llvmpipe`, `xe`, `timelimit`
+    and `coverage` steps add up to less than 30 minutes, cold or warm. `scripts/gate.py` measures them and its
+    `budget` step fails the gate when the sum is over; `scripts/coverage.py` reports its own share. When the sum
+    nears the limit, speed the tests up (fewer repeated device set-ups, smaller workloads, no duplicate runs)
+    before adding any; a new test that is slow on every adapter must justify its cost. Between gates, run
+    `python3 scripts/quick.py`: it checks formatting and the rules and runs only the tests of the crates you
+    changed, which is for iterating, never a substitute for the gate before a commit (rule 19).

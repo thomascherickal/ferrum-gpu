@@ -203,6 +203,7 @@ flowchart LR
 | Script | Purpose |
 |---|---|
 | `scripts/coverage.sh` | Merged GPU and no-GPU line coverage (section 4); records the run in `metrics.md` |
+| `scripts/quick.py` | The fast loop while iterating: formatting, the rules, and `cargo nextest` for only the crates you changed. The gate still runs before every commit (the tests and coverage together stay under 30 minutes, AGENTS.md rule 20). |
 | `scripts/metrics.py` | Regenerates [metrics.md](../metrics.md): size, tests, structure, dependencies, history, the last gate's timing and the last coverage run. `--next-commit` (the pre-commit hook), `--coverage FILE`, `--gate gate.txt`. Unit tests: `python3 scripts/test_metrics.py` |
 | `scripts/githooks/pre-commit` | Runs `metrics.py --next-commit` and adds `metrics.md` to the commit; never blocks a commit |
 | `scripts/gate.sh` | The full gate (fmt, clippy, adapters, interop, coverage, deny, desktop app); records its timing in `metrics.md` |

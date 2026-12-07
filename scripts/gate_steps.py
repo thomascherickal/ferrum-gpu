@@ -47,13 +47,14 @@ def verdict(failed):
     return "FAIL" if failed else "PASS"
 
 
-# the user's budgets (AGENTS.md): the test steps together and the coverage check each finish within 20 minutes
-BUDGET_SECONDS = 20 * 60
-TEST_STEPS = ("llvmpipe", "xe", "timelimit")
+# the user's budget (AGENTS.md rule 20): the test steps and the coverage run together finish within 30 minutes
+BUDGET_SECONDS = 30 * 60
+BUDGET_STEPS = ("llvmpipe", "xe", "timelimit", "coverage")
 
 
 def over_budget(took):
-    """Messages for each budget the measured step seconds `took` ({step: seconds}) exceed; [] when within."""
-    groups = {"the test steps": sum(took.get(s, 0) for s in TEST_STEPS), "the coverage check": took.get("coverage", 0)}
-    return [f"{what} took {secs / 60:.1f} minutes (budget {BUDGET_SECONDS // 60})" for what, secs in groups.items() if secs > BUDGET_SECONDS]
-
+    """Messages when the measured step seconds `took` ({step: seconds}) of the budget steps sum past the limit; [] when within."""
+    total = sum(took.get(s, 0) for s in BUDGET_STEPS)
+    if total <= BUDGET_SECONDS:
+        return []
+    return [f"the tests and coverage together took {total / 60:.1f} minutes (budget {BUDGET_SECONDS // 60})"]

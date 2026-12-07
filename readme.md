@@ -528,7 +528,7 @@ CI runs on Linux, Windows and macOS (the macOS runner's paravirtual GPU is known
 test; see [docs/devices.md](docs/devices.md)).
 
 <!-- stats:begin -->
-Measured figures, written from [`metrics.md`](metrics.md) by `scripts/readme_stats.py` (snapshot `bc5c5a2`); do not edit by hand.
+Measured figures, written from [`metrics.md`](metrics.md) by `scripts/readme_stats.py` (snapshot `d733fe0`); do not edit by hand.
 
 | measure | value |
 |---|---|
@@ -538,7 +538,7 @@ Measured figures, written from [`metrics.md`](metrics.md) by `scripts/readme_sta
 | line coverage | 100.00% |
 | function coverage | 100.00% |
 | region coverage | 97.42% |
-| last gate | PASS in 22m 48s |
+| last gate | PASS in 22m 33s |
 <!-- stats:end -->
 
 ```bash

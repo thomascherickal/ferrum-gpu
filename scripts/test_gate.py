@@ -87,12 +87,12 @@ class Running(unittest.TestCase):
         self.assertIn(["scripts/next_steps.py"], calls)
         sampler.wait.assert_called_once()
 
-    def test_budgets_are_twenty_minutes_each_for_the_tests_and_for_coverage(self):
-        ok = {"llvmpipe": 400, "xe": 400, "timelimit": 399, "coverage": 1200}
-        self.assertEqual(s.over_budget(ok), [])
-        slow = s.over_budget({"llvmpipe": 600, "xe": 400, "timelimit": 201, "coverage": 1201})
-        self.assertEqual(len(slow), 2)
-        self.assertTrue(slow[0].startswith("the test steps") and slow[1].startswith("the coverage check"))
+    def test_the_tests_and_coverage_share_one_thirty_minute_budget(self):
+        self.assertEqual(s.over_budget({"llvmpipe": 400, "xe": 400, "timelimit": 399, "coverage": 601}), [])
+        self.assertEqual(s.over_budget({"llvmpipe": 400, "xe": 400, "timelimit": 399, "coverage": 600}), [])
+        slow = s.over_budget({"llvmpipe": 400, "xe": 400, "timelimit": 399, "coverage": 602, "other": 9999})
+        self.assertEqual(len(slow), 1)
+        self.assertTrue(slow[0].startswith("the tests and coverage together took 30.0 minutes"))
         self.assertEqual(s.over_budget({}), [])
 
 

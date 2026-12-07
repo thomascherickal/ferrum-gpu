@@ -66,4 +66,4 @@ def gate_block(gate_text, verdict):
         prev = t
     total = (steps[-1][2] - steps[0][2]) % 86400
     rows.append(["**total**", verdict.strip() or "-", f"{total // 60}m {total % 60:02d}s"])
-    return "Last run of `scripts/gate.sh` (target: under 20 minutes with warm builds).\n\n" + table(["step", "result", "time"], rows)
+    return "Last run of `scripts/gate.sh` (the test steps and the coverage run together: under 30 minutes, AGENTS.md rule 20).\n\n" + table(["step", "result", "time"], rows)
