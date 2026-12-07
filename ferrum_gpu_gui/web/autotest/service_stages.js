@@ -41,7 +41,8 @@ export async function gpuLab({ $, check, until, steps }) {
   $('gl-parity').checked = true; $('gl-reps').value = 1;
   $('gl-json').click();
   await until(() => /PASS|FAIL/.test($('gl-summary').textContent) || /error|failed/.test(document.querySelector('#gl-job [role=status]').textContent), 'the lab report', 120000);
-  const labState = document.querySelector('#gl-job [role=status]').textContent;
+  // the status line says only "failed (exit 2)"; the reason ("lab needs a GPU adapter") is in the job's log
+  const labState = ['status', 'log'].map((r) => document.querySelector(`#gl-job [role=${r}]`).textContent).join(' ');
   if (/no usable|needs a GPU/.test(labState)) {
     steps.push('gpulab:no-adapter');
   } else {
