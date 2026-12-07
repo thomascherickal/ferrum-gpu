@@ -528,17 +528,17 @@ CI runs on Linux, Windows and macOS (the macOS runner's paravirtual GPU is known
 test; see [docs/devices.md](docs/devices.md)).
 
 <!-- stats:begin -->
-Measured figures, written from [`metrics.md`](metrics.md) by `scripts/readme_stats.py` (snapshot `42a589d`); do not edit by hand.
+Measured figures, written from [`metrics.md`](metrics.md) by `scripts/readme_stats.py` (snapshot `bc5c5a2`); do not edit by hand.
 
 | measure | value |
 |---|---|
-| `#[test]` functions | 1234 |
-| Rust production lines | 27606 |
-| Rust test lines | 28159 |
+| `#[test]` functions | 1239 |
+| Rust production lines | 27663 |
+| Rust test lines | 28221 |
 | line coverage | 100.00% |
 | function coverage | 100.00% |
 | region coverage | 97.42% |
-| last gate | PASS in 24m 57s |
+| last gate | PASS in 22m 48s |
 <!-- stats:end -->
 
 ```bash

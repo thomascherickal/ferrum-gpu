@@ -8,6 +8,7 @@ rust-version.workspace = true
 
 [dependencies]
 ferrum_gpu_core = { path = "../ferrum_gpu_core" }
+ctrlc = "3.5"
 
 [dev-dependencies]
 ferrum_test_support = { path = "../ferrum_test_support" }

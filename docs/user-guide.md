@@ -135,7 +135,7 @@ default, as in ferrum-cpu). Safety and control: `--checkpoint F` with `--checkpo
 always written at the end), `--resume F` (refuses a different run shape or tokenizer), `--val X` holds out the
 last fraction X of the tokens and reports the validation loss after every epoch, keeping the best epoch;
 `--patience N` stops after N epochs without improvement; `--max-seconds X` and a `<out>.stop` file (create it
-to stop cleanly after the current step); `--metrics-csv F`; `--verbose` (progress every 10 steps with tokens/s,
+to stop cleanly after the current step); Ctrl-C does the same, saves the checkpoint and exits with status 130 (a second Ctrl-C exits at once); `--metrics-csv F`; `--verbose` (progress every 10 steps with tokens/s,
 gradient norm and ETA); `--sample` (print a short greedy sample at the end).
 
 `--vocab 0` trains a character-level model: one token per byte (256 ids, no merges), so plain ASCII

@@ -214,7 +214,7 @@ the cat the the the the the
 
 ### Options that were run
 
-Validation with early stopping (`--val 0.2 --patience 3 --cosine --warmup 2 --clip 1 --weight_decay 0.01 --quant int4 --checkpoint ck.gguf --sample`) printed `epoch N val loss ...` lines with `(best)` marks and ended with `steps: 20 loss 5.5896 -> 0.7376` and a greedy `sample:`. A `--resume` with a changed validation split was refused: `cannot resume: the run shape changed (...)`. A `<out>.stop` file ended a run after one step (`stopped early: ... found; stopped after step 1`). `--tie` and `--dropout 0.1` are refused by name.
+Validation with early stopping (`--val 0.2 --patience 3 --cosine --warmup 2 --clip 1 --weight_decay 0.01 --quant int4 --checkpoint ck.gguf --sample`) printed `epoch N val loss ...` lines with `(best)` marks and ended with `steps: 20 loss 5.5896 -> 0.7376` and a greedy `sample:`. A `--resume` with a changed validation split was refused: `cannot resume: the run shape changed (...)`. A `<out>.stop` file ended a run after one step (`stopped early: ... found; stopped after step 1`). `--tie` and `--dropout 0.1` are refused by name. Ctrl-C (SIGINT) in `train` or `finetune-gguf` stops the run like the `.stop` file, saves the checkpoint, prints a message and exits with status 130; a second Ctrl-C exits 130 at once.
 
 ## Token files (M2, 2026-11-11)
 
